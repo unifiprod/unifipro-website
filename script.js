@@ -146,7 +146,10 @@ if (contactForm) {
   });
 }
 
-// Waitlist popup — submits to Web3Forms; name, email and phone are all required
+// Waitlist popup — emails via Web3Forms and saves a row to Google Sheets; name, email and phone are all required
+// Paste the Google Apps Script "Web app" URL between the quotes to turn on the Google Sheet.
+const WAITLIST_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwaRimi8DJMGNGgyoAcgNVqdkRBUrXBBa3d13pay6z99MXPf92JHIKudGXS-s53YYRwyw/exec';
+
 const waitlistModal = document.getElementById('waitlistModal');
 const waitlistForm = document.getElementById('waitlistForm');
 
@@ -194,10 +197,22 @@ if (waitlistModal && waitlistForm) {
     waitlistNote.textContent = '';
 
     try {
+      const formData = new FormData(waitlistForm);
+      if (WAITLIST_SHEET_URL) {
+        fetch(WAITLIST_SHEET_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: new URLSearchParams({
+            name: formData.get('name'),
+            email: formData.get('email'),
+            phone: formData.get('phone'),
+          }),
+        }).catch(() => {});
+      }
       const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { Accept: 'application/json' },
-        body: new FormData(waitlistForm),
+        body: formData,
       });
       const result = await response.json();
       if (result.success) {
