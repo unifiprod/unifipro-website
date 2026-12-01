@@ -145,3 +145,76 @@ if (contactForm) {
     }
   });
 }
+
+// Waitlist popup — submits to Web3Forms; name, email and phone are all required
+const waitlistModal = document.getElementById('waitlistModal');
+const waitlistForm = document.getElementById('waitlistForm');
+
+if (waitlistModal && waitlistForm) {
+  const waitlistNote = document.getElementById('waitlistNote');
+  const submitBtn = waitlistForm.querySelector('button[type="submit"]');
+
+  document.getElementById('waitlistOpen').addEventListener('click', () => waitlistModal.showModal());
+  document.getElementById('waitlistClose').addEventListener('click', () => waitlistModal.close());
+  waitlistModal.addEventListener('click', (e) => {
+    if (e.target === waitlistModal) waitlistModal.close();
+  });
+
+  const checks = {
+    wlName: (v) => (v.length < 2 ? 'Please enter your name.' : ''),
+    wlEmail: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Please enter a valid email address.'),
+    wlPhone: (v) => (/^(\+91)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, '')) ? '' : 'Please enter a valid 10-digit mobile number.'),
+  };
+
+  function checkField(id) {
+    const input = document.getElementById(id);
+    const message = checks[id](input.value.trim());
+    input.closest('.form-field').classList.toggle('has-error', !!message);
+    input.nextElementSibling.textContent = message;
+    return !message;
+  }
+
+  Object.keys(checks).forEach((id) => {
+    const input = document.getElementById(id);
+    input.addEventListener('input', () => {
+      if (input.closest('.form-field').classList.contains('has-error')) checkField(id);
+    });
+  });
+
+  waitlistForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const invalid = Object.keys(checks).filter((id) => !checkField(id));
+    if (invalid.length) {
+      document.getElementById(invalid[0]).focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+    waitlistNote.textContent = '';
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(waitlistForm),
+      });
+      const result = await response.json();
+      if (result.success) {
+        waitlistForm.reset();
+        waitlistNote.textContent = "You're on the waitlist! We'll be in touch.";
+        setTimeout(() => {
+          waitlistModal.close();
+          waitlistNote.textContent = '';
+        }, 2000);
+      } else {
+        waitlistNote.textContent = 'Something went wrong. Please try again.';
+      }
+    } catch (err) {
+      waitlistNote.textContent = 'Something went wrong. Please try again.';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Join the waitlist';
+    }
+  });
+}
