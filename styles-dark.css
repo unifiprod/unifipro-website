@@ -1001,3 +1001,10 @@ img { max-width: 100%; display: block; }
   cursor: pointer;
 }
 .waitlist-modal .req { color: #ff6369; }
+.waitlist-page main {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  align-items: center;
+}
+.waitlist-page .waitlist { width: 100%; }
+.waitlist-page .waitlist-inner h2 { font-size: clamp(28px, 5vw, 48px); }
